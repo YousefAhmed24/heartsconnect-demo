@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HeartsConnect — Community Support Prototype (S01–S15)</title>
+  <link rel="stylesheet" href="styles.css?v=7" />
+  <!-- Standard OpenGL ES / WebGL Graphics API via Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+  <script src="app.js?v=7" defer></script>
+  <script src="screens.js?v=7" defer></script>
+</head>
+<body>
+  <!-- Exact Figma Top Navigation Bar (Matches S01–S15) -->
+  <header class="top-navbar">
+    <div class="navbar-inner container">
+      <button type="button" class="brand-block brand-btn" id="brandHomeBtn" aria-label="Go to HeartsConnect Home">
+        <span class="brand-wordmark" id="brandWordmark">HeartsConnect</span>
+        <span class="brand-tag" id="brandTag">ASSIGNMENT 2 PROTOTYPE</span>
+      </button>
+
+      <nav class="nav-center" aria-label="Primary navigation">
+        <button type="button" class="nav-item active" data-screen="s01" id="navFindNeeds">Find needs</button>
+        <button type="button" class="nav-item" data-screen="s03" id="navOfferGoods">Offer goods</button>
+        <button type="button" class="nav-item" data-screen="s05" id="navDonate">Donate</button>
+        <button type="button" class="nav-item" data-screen="s08" id="navVolunteer">Volunteer</button>
+      </nav>
+
+      <!-- Standard Authenticated / Supporter Right Links (S01–S12, S15) -->
+      <div class="nav-right" id="navRightStandard" aria-label="Account and portal links">
+        <button type="button" class="nav-item nav-secondary" data-screen="s07" id="navContributions">My contributions</button>
+        <button type="button" class="nav-item nav-secondary" data-screen="s13" id="navAccount">Account</button>
+        <button type="button" class="nav-item nav-secondary" id="navHelp">Help</button>
+        <button type="button" class="nav-item nav-secondary" data-screen="s11" id="navOrgPortal">Organisation portal</button>
+      </div>
+
+      <!-- Guest Auth Right Links (Shown on S13 & S14 matching Figma PNGs) -->
+      <div class="nav-right" id="navRightGuest" aria-label="Authentication links" hidden>
+        <button type="button" class="nav-item nav-secondary" data-screen="s13" id="navLogin">Log in</button>
+        <button type="button" class="nav-item nav-secondary" data-screen="s14" id="navSignup">Sign up</button>
+        <button type="button" class="nav-item nav-secondary" id="navHelpGuest">Help</button>
+        <button type="button" class="nav-item nav-secondary" data-screen="s11" id="navOrgPortalGuest">Organisation portal</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Lightweight Global Accessibility & Audio Strip (All Screens S01–S15) -->
+  <div class="a11y-strip-wrap">
+    <div class="a11y-strip container" role="region" aria-label="Accessibility and audio controls">
+      <div class="a11y-left">
+        <span class="a11y-badge" id="a11yContextLabel">Voice &amp; Audio Assist</span>
+      </div>
+      <div class="a11y-controls">
+        <div class="lang-switch" role="group" aria-label="Language switcher">
+          <button type="button" class="lang-btn active" id="langEnBtn" data-lang="en" aria-pressed="true">EN</button>
+          <button type="button" class="lang-btn" id="langMsBtn" data-lang="ms" aria-pressed="false">BM</button>
+        </div>
+        <button type="button" class="a11y-btn a11y-btn-listen" id="readStatusBtn">
+          <span aria-hidden="true">&#128266;</span>
+          <span id="readStatusText">Listen</span>
+        </button>
+        <button type="button" class="a11y-btn a11y-btn-sound is-on" id="audioToggleBtn" aria-pressed="true">
+          <span id="audioToggleText">Sound: ON</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dynamic Mount Point for Figma Screens S01–S15 (Default: S01) -->
+  <main class="page-main container" id="screenMount"></main>
+
+  <!-- Persistent Single WebGL Canvas Staging (Moved cleanly into S02 inline or 3D Modal) -->
+  <div id="webglStaging" hidden aria-hidden="true">
+    <canvas id="webglCanvas" aria-label="Harapan Shelter 3D Drive Room WebGL Visualization"></canvas>
+  </div>
+
+  <!-- Reusable 3D Room Inspection Modal (For Staff S11 / Analytics S15 / Fullscreen) -->
+  <div class="modal-backdrop" id="threeModalBackdrop" hidden>
+    <div class="modal-dialog modal-dialog-3d" id="threeModalDialog" role="dialog" aria-modal="true" aria-labelledby="threeModalTitle">
+      <div class="modal-header">
+        <div>
+          <span class="modal-eyebrow" id="threeModalEyebrow">WEBGL 3D DRIVE ROOM · SE-014</span>
+          <h2 class="modal-title" id="threeModalTitle">Harapan Shelter · Live 3D Drive Room</h2>
+        </div>
+        <button type="button" class="modal-close-btn" id="threeModalCloseBtn" aria-label="Close 3D room dialog">&times;</button>
+      </div>
+      <div class="three-room-shell three-room-modal">
+        <div class="viewport-header">
+          <span class="muted-xs" id="threeModalSub">Drag to rotate · Scroll to zoom · Synchronized live with SE-014</span>
+          <div class="camera-presets" role="group" aria-label="Modal camera presets">
+            <button type="button" class="preset-btn active" data-preset="overview">Overview</button>
+            <button type="button" class="preset-btn" data-preset="chairs">School chairs</button>
+            <button type="button" class="preset-btn" data-preset="funding">Funding pillar</button>
+            <button type="button" class="preset-btn" data-preset="volunteers">Volunteer table</button>
+          </div>
+        </div>
+        <div class="canvas-frame canvas-frame-modal" id="threeModalCanvasHost"></div>
+        <div class="legend-row">
+          <div class="legend-items">
+            <span class="legend-item"><span class="legend-dot dot-confirmed"></span><span id="threeModalLegendConfirmed">Confirmed received</span></span>
+            <span class="legend-item"><span class="legend-dot dot-pending"></span><span id="threeModalLegendPending">Awaiting collection (not received)</span></span>
+            <span class="legend-item"><span class="legend-dot dot-empty"></span><span id="threeModalLegendEmpty">Unfulfilled</span></span>
+          </div>
+          <span class="orbit-hint" id="threeModalOrbitHint">Drag to rotate · Scroll to zoom</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Exact Figma Bottom Footer Bar (S01–S15) -->
+  <footer class="site-footer">
+    <div class="footer-inner container">
+      <span class="footer-left" id="footerLeft">Prototype • Sample data • No real payments</span>
+      <div class="footer-right-group">
+        <button type="button" class="footer-link-btn" id="footerTechBtn">Tech &amp; APIs</button>
+        <span aria-hidden="true">·</span>
+        <button type="button" class="footer-link-btn" id="footerPrivacyBtn">Privacy</button>
+        <span aria-hidden="true">·</span>
+        <button type="button" class="footer-link-btn" id="footerHelpBtn">Get help</button>
+        <span aria-hidden="true">·</span>
+        <span class="footer-page-num tabular" id="footerPageNum">01 / 15</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Help, Tech & APIs, & Screen Directory Modal -->
+  <div class="modal-backdrop" id="protoModalBackdrop" hidden>
+    <div class="modal-dialog" id="protoModalDialog" role="dialog" aria-modal="true" aria-labelledby="protoModalTitle">
+      <div class="modal-header">
+        <div>
+          <span class="modal-eyebrow" id="protoModalEyebrow">HEARTSCONNECT PROTOTYPE</span>
+          <h2 class="modal-title" id="protoModalTitle">System &amp; API Status</h2>
+        </div>
+        <button type="button" class="modal-close-btn" id="protoModalCloseBtn" aria-label="Close dialog">&times;</button>
+      </div>
+      <div class="modal-body" id="protoModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Floating HeartsConnect AI Assistant (Screens S01–S15) -->
+  <section class="ai-drawer" id="aiDrawer" role="dialog" aria-label="HeartsConnect AI Assistant" hidden>
+    <div class="ai-drawer-header">
+      <div class="ai-drawer-title-group">
+        <span class="ai-drawer-title" id="aiDrawerTitle">HeartsConnect AI Assistant</span>
+        <span class="ai-drawer-badge" id="aiDrawerBadge">Sample AI · Rule-based prototype</span>
+      </div>
+      <button type="button" class="modal-close-btn ai-close-btn" id="aiCloseBtn" aria-label="Close AI Assistant">&times;</button>
+    </div>
+
+    <div class="ai-messages" id="aiMessages" aria-live="polite"></div>
+
+    <div class="ai-chips" id="aiChipRow" aria-label="Quick AI prompts">
+      <button type="button" class="ai-chip" data-ai-prompt="I have 5 chairs in PJ">I have 5 chairs in PJ</button>
+      <button type="button" class="ai-chip" data-ai-prompt="I have extra rice &amp; food in PJ">I have extra rice &amp; food in PJ</button>
+      <button type="button" class="ai-chip" data-ai-prompt="What's the most urgent shortage?">What's the most urgent shortage?</button>
+      <button type="button" class="ai-chip" data-ai-prompt="How can I donate RM25 or volunteer?">How can I donate RM25 or volunteer?</button>
+      <button type="button" class="ai-chip" data-ai-prompt="Draft an urgent BM appeal for staff">Draft an urgent BM appeal for staff</button>
+    </div>
+
+    <form class="ai-input-bar" id="aiInputForm">
+      <input
+        type="text"
+        class="ai-input"
+        id="aiInput"
+        placeholder="Ask about needs, shortages, or drafting..."
+        aria-label="Ask HeartsConnect AI Assistant"
+        autocomplete="off"
+      />
+      <button type="submit" class="btn btn-teal ai-send-btn" id="aiSendBtn">Send</button>
+    </form>
+  </section>
+
+  <button
+    type="button"
+    class="ai-fab"
+    id="aiFabBtn"
+    aria-haspopup="dialog"
+    aria-expanded="false"
+    aria-controls="aiDrawer"
+  >
+    <span class="ai-fab-icon" aria-hidden="true">&#10024;</span>
+    <span id="aiFabLabel">AI Assistant</span>
+  </button>
+</body>
+</html>
